@@ -93,7 +93,9 @@
       box.appendChild(col); prev = d;
     });
     box.setAttribute("aria-label", "날짜별 회차 네모. 회차 " + C.length + ", 공연종료 자료 없음 " + C.filter(function (m) { return m.assumed; }).length + ", 22시 공원길 막힘 " + C.filter(function (m) { return m.park.length; }).length);
-    $("o-cap").textContent = days.length ? days[0].slice(0, 4) + "." + days[0].slice(5, 7) + " · 네모 하나 = 회차 하나" : "";
+    // 머리 달 표시는 그린 네모의 처음·끝 달(11월과 12월이 같이 그려지면 「2026.11–12」). 글귀는 그대로(20261127b)
+    var m0 = days.length ? days[0].slice(0, 7) : "", m1 = days.length ? days[days.length - 1].slice(0, 7) : "";
+    $("o-cap").textContent = days.length ? m0.slice(0, 4) + "." + m0.slice(5, 7) + (m1 !== m0 ? "–" + (m1.slice(0, 4) === m0.slice(0, 4) ? m1.slice(5, 7) : m1.slice(0, 4) + "." + m1.slice(5, 7)) : "") + " · 네모 하나 = 회차 하나" : "";
   }
 
   // 01 회차 띠: 공연별로 묶고, 시각 축 하나에 회차마다 한 줄. 걷는 선이 22시 선을 넘는 줄 = 22시 조건(parkStates 와 같은 식).
@@ -340,6 +342,8 @@
   function renderSrc() {
     var src = $("o-src"); src.textContent = "";
     G.t.ko.src({ seen: G.seen, basis: TR.basis }).slice(0, 5).forEach(function (line) { src.appendChild(el("li", null, line.replace(/\{S:([^}]+)\}/g, "$1역"))); });
+    var o = G.t.ko.osm, li = el("li", null, o[0]), a = el("a", null, o[1]);   // 걷는 시간 = OSM 자료로 계산 — ODbL 출처 표기
+    a.href = "https://www.openstreetmap.org/copyright"; a.target = "_blank"; a.rel = "noopener"; li.appendChild(a); li.appendChild(document.createTextNode(o[2])); src.appendChild(li);
   }
 
   function renderAll() { var M = model(); renderNums(M); renderStrip(M); renderTimeline(M); renderShows(M); renderCheck(M); }

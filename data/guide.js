@@ -9,7 +9,7 @@ window.RC_GUIDE = {
     arrivalStation: "2556",    // 띠에 쓰는 역: 5호선 올림픽공원(역사코드)
     busyFrom: 1.5,             // 이 배수 이상이면 「붐비는 역」 문장을 쓴다
     parkEntryUntil: "22:00",   // 주최 공원 이용 안내: 22시 이후 공원 안쪽 출입 금지
-    aroundInsideMax: 400,      // 공원을 돌아가는 길로 인정하는 공원 안 구간 상한(m, walk.js aroundParkM). KSPO DOME 315 · 올림픽홀 296 은 인정, 우리금융아트홀 736 은 도는 길 없음
+    aroundInsideMax: 400,      // 공원을 돌아가는 길로 인정하는 공원 안 구간 상한(m, walk.js aroundParkM). KSPO DOME 315 · 올림픽홀 296 은 인정, 우리금융아트홀 736 · 티켓링크 라이브 아레나 593 은 도는 길 없음
     leaveBuffer: 5,            // 늦어도 나설 시각 = 마지막 열차 − 걷는 시간 − 이 여유(분)
     endLate: 180,              // 끝나는 때가 가정인 회차의 늦은 끝(시작 뒤 분). 승차가 몰리는 칸이 시작 3시간 뒤라서(지시서 6절)
     roomyFrom: 60,             // 끝나는 때에서 나설 시각까지 이 분보다 많이 남으면 「여유 있어요」
@@ -33,7 +33,8 @@ window.RC_GUIDE = {
   venues: {
     "KSPO DOME": { slug: "dome", code: "DOME", en: "KSPO DOME", page: "https://www.ksponco.or.kr/olympicpark/menu.es?mid=a20301030800", d3: "https://www.ksponco.or.kr/menu.es?mid=a10405050100" },
     "올림픽홀": { slug: "hall", code: "HALL", en: "Olympic Hall", page: "https://www.ksponco.or.kr/olympicpark/menu.es?mid=a20301031000", d3: null },
-    "우리금융아트홀": { slug: "woori", code: "WOORI", en: "Woori Art Hall", page: "https://www.ksponco.or.kr/olympicpark/menu.es?mid=a20301031100", d3: "https://www.ksponco.or.kr/menu.es?mid=a10405050500" }
+    "우리금융아트홀": { slug: "woori", code: "WOORI", en: "Woori Art Hall", page: "https://www.ksponco.or.kr/olympicpark/menu.es?mid=a20301031100", d3: "https://www.ksponco.or.kr/menu.es?mid=a10405050500" },
+    "티켓링크 라이브 아레나": { slug: "arena", code: "ARENA", en: "ticketLINK Live Arena", page: "https://www.ksponco.or.kr/olympicpark/menu.es?mid=a20301030900", d3: "https://www.ksponco.or.kr/menu.es?mid=a10405050200" }
   },
   // 출구(역사코드별). venue = 주최 공연장 안내 쪽, park = 주최 공원 「오시는 길」 쪽, map = 주최 안내에 없어 지도 경로 계산으로 고른 가장 가까운 출구(카드에 출처를 따로 표시).
   // 4135 한성백제·4137 둔촌오륜은 지금 카드가 타는 역으로 가리키지 않는다(자료만 둔다).
@@ -212,6 +213,8 @@ window.RC_GUIDE = {
         "출구·공원 이용 시간: 주최 공연장 안내·「오시는 길」·공원 이용 안내(" + x.seen + " 확인)",
         "열차 시각은 바뀔 수 있어요. 타기 전에 역 안내를 확인하세요."
       ]; },
+      // 걷는 시간은 OSM 자료로 계산(data/walk.js) — ODbL 출처 표기. [앞 글, 링크 글(openstreetmap.org/copyright), 뒤 글]
+      osm: ["걷는 시간: 지도 보행 경로 계산 · 지도 자료 ", "© OpenStreetMap contributors", " (ODbL)"],
       cal: { sum: function (x) { return "마지막 열차 " + x.time + " " + x.term + " · " + x.st; }, alarm: function (x) { return "늦어도 " + x.leave + "에 나서세요 · " + x.st + " " + x.time + " " + x.term; } },
       card: function (x) { return ["[동선 카드] " + x.title, x.date + " · " + x.venue + " · " + x.start, "가는 곳: " + x.dest + " → " + x.to, "타는 곳: " + x.line + " " + x.st, "마지막 열차(" + x.daytype + "): " + x.time + " " + x.term, x.url]; }
     },
@@ -315,6 +318,7 @@ window.RC_GUIDE = {
         "Exits and park hours: host venue guide, “Getting here” and park-use pages (checked " + x.seen + ")",
         "Train times can change. Check the notices at the station before you board."
       ]; },
+      osm: ["Walking time: computed from map walking routes · Map data ", "© OpenStreetMap contributors", " (ODbL)"],
       cal: { sum: function (x) { return "Last train " + x.time + " " + x.term + " · " + x.st; }, alarm: function (x) { return "Leave by " + x.leave + " · " + x.st + " " + x.time + " " + x.term; } },
       card: function (x) { return ["[Route Card] " + x.title, x.date + " · " + x.venue + " · " + x.start, "Going to: " + x.dest + " → " + x.to, "Board at: " + x.line + " " + x.st, "Last train (" + x.daytype + "): " + x.time + " " + x.term, x.url]; }
     },
@@ -418,6 +422,7 @@ window.RC_GUIDE = {
         "出口与公园开放时间:主办方场馆指南、“交通指南”、公园使用须知(" + x.seen + "确认)",
         "列车时刻可能变更。乘车前请确认车站公告。"
       ]; },
+      osm: ["步行时间:按地图步行路线计算 · 地图数据 ", "© OpenStreetMap contributors", " (ODbL)"],
       cal: { sum: function (x) { return "末班车 " + x.time + " " + x.term + " · " + x.st; }, alarm: function (x) { return "最晚 " + x.leave + " 离场 · " + x.st + " " + x.time + " " + x.term; } },
       card: function (x) { return ["[动线卡] " + x.title, x.date + " · " + x.venue + " · " + x.start, "去往:" + x.dest + " → " + x.to, "乘车站:" + x.line + " " + x.st, "末班车(" + x.daytype + "):" + x.time + " " + x.term, x.url]; }
     },
@@ -521,6 +526,7 @@ window.RC_GUIDE = {
         "出口と公園の利用時間:主催者の会場案内・「アクセス」・公園利用案内(" + x.seen + "確認)",
         "列車時刻は変わることがあります。乗る前に駅の案内を確認してください。"
       ]; },
+      osm: ["徒歩時間:地図の歩行ルートで計算 · 地図データ ", "© OpenStreetMap contributors", " (ODbL)"],
       cal: { sum: function (x) { return "終電 " + x.time + " " + x.term + " · " + x.st; }, alarm: function (x) { return "遅くとも " + x.leave + " に出発 · " + x.st + " " + x.time + " " + x.term; } },
       card: function (x) { return ["[動線カード] " + x.title, x.date + " · " + x.venue + " · " + x.start, "行き先:" + x.dest + " → " + x.to, "乗る駅:" + x.line + " " + x.st, "終電(" + x.daytype + "):" + x.time + " " + x.term, x.url]; }
     }

@@ -26,6 +26,8 @@
       .replace(/\{HRS\}/g, T().hrs(NI.rule.h0, NI.rule.h1)).replace(/\{MIN\}/g, NI.rule.min);
   }
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  // 걷는 시간 = OSM 자료로 계산(data/walk.js) — ODbL 출처 표기 줄. o = [앞 글, 링크 글, 뒤 글]
+  function osmLine(o) { var li = el("li", null, o[0]), a = el("a", null, o[1]); a.href = "https://www.openstreetmap.org/copyright"; a.target = "_blank"; a.rel = "noopener"; li.appendChild(a); li.appendChild(document.createTextNode(o[2])); return li; }
   function svg(tag, attrs) { var e = document.createElementNS(SVGNS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); return e; }
   function link(href, text) { var a = el("a", "lnk", text + " ↗"); a.href = href; a.target = "_blank"; a.rel = "noopener"; return a; }
   function num(n) { return new Intl.NumberFormat(G.locale[S.lang]).format(n); }
@@ -280,7 +282,8 @@
       b.setAttribute("aria-pressed", String(l === S.lang)); b.onclick = function () { go({ lang: l }); }; nav.appendChild(b);
     });
     var u = $("srctext"); u.textContent = "";
-    t.src({ seen: G.seen, basis: TR.basis }).forEach(function (line) { u.appendChild(el("li", null, line)); });
+    var lines = t.src({ seen: G.seen, basis: TR.basis });
+    lines.forEach(function (line, i) { if (i === lines.length - 1) u.appendChild(osmLine(t.osm)); u.appendChild(el("li", null, line)); });   // OSM 출처는 마지막 안내 줄 바로 앞
     var ops = el("li"), oa = el("a", "lnk", t.opsLink); oa.href = "ops.html"; ops.appendChild(oa); u.appendChild(ops);
   }
 
@@ -288,7 +291,9 @@
   function renderShows() {
     var box = $("chips"), t = T(); box.textContent = "";
     function chip(s) { return s.date.slice(5, 7) + "." + s.date.slice(8, 10) + " " + fmtDate(s.date, { weekday: "short" }) + " " + s.start + " " + G.venues[s.venue].code; }
+    var prevM = null;
     SHOWS.forEach(function (s) {
+      var mo = s.date.slice(0, 7); if (prevM && mo !== prevM) { var br = el("i", "mbreak"); br.setAttribute("aria-hidden", "true"); box.appendChild(br); } prevM = mo;   // 달이 바뀌는 자리에 가는 줄(글 없음)
       var b = el("button", null, chip(s)); b.type = "button"; b.title = s.title + (s.card ? "" : " · " + t.noticeTag);
       if (!s.card) b.appendChild(el("small", "ntag", t.noticeTag));
       b.setAttribute("aria-pressed", String(showId(s) === showId(S.show)));
@@ -297,7 +302,7 @@
     $("cur").textContent = chip(S.show) + (S.show.card ? "" : " · " + t.noticeTag); $("chg").textContent = t.others(SHOWS.length - 1);
     var s = S.show, v = G.venues[s.venue], p = $("showtitle"), en = S.lang !== "ko" && s.enTitle; p.textContent = "";
     // 외국어 카드: 영문 공식 제목이 자료에 있으면 먼저, 한글 제목은 그 아래 작게. 없으면 한글 제목만.
-    var a = el("a", null, en ? s.enTitle : s.title); a.href = s.url; a.target = "_blank"; a.rel = "noopener"; if (en) a.lang = "en"; p.appendChild(a);
+    var a = el("a", null, en ? s.enTitle : s.title); a.href = s.url; a.target = "_blank"; a.rel = "noopener"; a.lang = en ? "en" : "ko"; p.appendChild(a);   // 한글 제목은 중·일 화면에서도 한국어 줄바꿈(낱말 단위)을 따르게 lang 을 단다
     if (en) { var ko = el("small", "ko", s.title); ko.lang = "ko"; p.appendChild(ko); }
     p.appendChild(el("small", null, fmtDate(s.date, { month: "long", day: "numeric", weekday: "short" }) + " · " + venueName(s) + " · " + t.startAt(s.start)));
     var nt = $("noticetag"); nt.hidden = !!s.card; $("noticetag-s").textContent = s.card ? "" : t.noticeTag; $("noticetag-p").textContent = s.card ? "" : t.noticeWhy;
@@ -604,10 +609,31 @@
     });
     var v = svg("g", { class: "venue", transform: "translate(" + M.venue.x + "," + M.venue.y + ")" });
     v.appendChild(svg("circle", { r: 12, class: "vpulse" })); v.appendChild(svg("rect", { x: -7, y: -7, width: 14, height: 14, transform: "rotate(45)", class: "vmark" }));
-    var vn = svg("text", { x: 16, y: -10, class: "vn" }); vn.textContent = S.lang === "ko" ? S.show.venue : G.venues[S.show.venue].en; v.appendChild(vn);
+    var vname = S.lang === "ko" ? S.show.venue : G.venues[S.show.venue].en, vn = svg("text", { x: 16, y: -10, class: "vn" });
+    // 긴 공연장 이름(예: 「티켓링크 라이브 아레나(핸드볼경기장)」)은 괄호(없으면 가운데 빈칸) 앞에서 두 줄로 — 글은 그대로, 줄만 나눈다
+    var cut = vname.length > 14 ? (vname.indexOf("(") > 0 ? vname.indexOf("(") : vname.lastIndexOf(" ", Math.ceil(vname.length / 2) + 3)) : -1;
+    if (cut > 0) { vn.setAttribute("y", -28); var a1 = svg("tspan", { x: 16 }), a2 = svg("tspan", { x: 16, dy: 17, class: "vsub" }); a1.textContent = vname.slice(0, cut); a2.textContent = vname.slice(cut); vn.appendChild(a1); vn.appendChild(a2); }
+    else vn.textContent = vname;
+    v.appendChild(vn);
     var vh = svg("text", { x: 16, y: 6, class: "tg" }); vh.textContent = t.here; v.appendChild(vh);
     g.appendChild(v);
     g.setAttribute("aria-label", t.mapNote);
+    // 이웃한 역 이름표가 서로 겹치면(영어 「Gangnam」「Samseong」처럼 이름이 길 때) 겹친 만큼 반씩 양옆으로 벌린다 — 자리 자료는 그대로, 그린 글자만 옮긴다
+    try {
+      var labs = [];
+      Object.keys(M.nodes).forEach(function (k) { var el2 = NODE_EL[k] && NODE_EL[k].querySelector ? NODE_EL[k].querySelector(".nm") : null, b2 = el2 && el2.getBBox ? el2.getBBox() : null; if (b2 && b2.width > 0) labs.push({ el: el2, x: M.nodes[k].x + b2.x, y: M.nodes[k].y + b2.y, w: b2.width, h: b2.height }); });
+      labs.sort(function (a, b) { return a.x - b.x; });
+      for (var li = 0; li < labs.length; li++) for (var lj = li + 1; lj < labs.length; lj++) {
+        var la = labs[li], lc = labs[lj], ov = la.x + la.w + 5 - lc.x, vy = Math.min(la.y + la.h, lc.y + lc.h) - Math.max(la.y, lc.y);
+        if (ov > 0 && vy > 3) { la.el.setAttribute("x", +la.el.getAttribute("x") - ov / 2); lc.el.setAttribute("x", +lc.el.getAttribute("x") + ov / 2); la.x -= ov / 2; lc.x += ov / 2; }
+      }
+    } catch (e) { /* 크기를 못 재는 곳(그리기 전)에서는 그대로 둔다 */ }
+    // 역 이름표가 약도 틀 밖으로 나가 잘리지 않게(영어 「Gimpo Airport」처럼 긴 이름): 이름 묶음이 넘친 만큼만 틀을 넓힌다. 한국어는 넘치지 않아 늘 0~1000 그대로다
+    try {
+      var bb = nodes.getBBox ? nodes.getBBox() : null, vb2 = v.getBBox ? v.getBBox() : null;
+      if (bb && vb2 && vb2.width > 0) { var bx1 = Math.max(bb.x + bb.width, M.venue.x + vb2.x + vb2.width); bb = { x: Math.min(bb.x, M.venue.x + vb2.x), width: 0 }; bb.width = bx1 - bb.x; }   // 공연장 이름표도 틀 안에
+      if (bb && bb.width > 0) { var x0 = Math.min(0, Math.floor(bb.x - 12)), x1 = Math.max(1000, Math.ceil(bb.x + bb.width + 12)); g.setAttribute("viewBox", x0 + " 42 " + (x1 - x0) + " 684"); g.style.aspectRatio = (x1 - x0) + " / 684"; }
+    } catch (e) { /* 아직 그려지지 않은 틀이면 그대로 둔다 */ }
   }
   function routeNodes(pl) {
     var M = G.map, board = M.nodes[stn(pl.code).name] ? stn(pl.code).name : "올림픽공원", d = pl.d;   // 약도에 없는 역(둔촌오륜)은 올림픽공원에서 이어 그린다
@@ -617,9 +643,13 @@
     if (pl.to !== d.hop.name) seq = seq.concat(along(M.lineOf[d.xfer.st], d.hop.name, pl.to).slice(1));
     return seq;
   }
+  function mapScale() {   // 약도가 실제로 줄어든 비율 → 역 이름 글자 크기 계산에 쓰는 --k (route.css #map)
+    var g = $("map"), r = g.getBoundingClientRect ? g.getBoundingClientRect() : null, vb = g.viewBox && g.viewBox.baseVal;
+    if (r && r.width > 0 && vb && vb.width) g.style.setProperty("--k", Math.min(r.width / vb.width, r.height > 0 ? r.height / vb.height : 9).toFixed(3));
+  }
   function renderMap() {
     var t = T(), s = S.show, dt = dayType(s), pl = PLAN, M = G.map;
-    var mk = S.lang + "|" + dt + "|" + s.venue; if (mk !== MAPKEY) { buildMap(); MAPKEY = mk; }
+    var mk = S.lang + "|" + dt + "|" + s.venue; if (mk !== MAPKEY) { mapScale(); buildMap(); MAPKEY = mk; mapScale(); }
     var L = $("routeL"), rk = pl && pl.last ? pl.d.id + "|" + pl.to + "|" + pl.code : "";
     $("map").classList.toggle("has", !!rk);
     Object.keys(NODE_EL).forEach(function (k) { NODE_EL[k].classList.remove("on", "to", "hop"); });
@@ -663,6 +693,13 @@
     }
     $("c-tl").textContent = "OLYMPIC PARK · SEOUL · " + { DAY: "WEEKDAY", SAT: "SATURDAY", END: "SUN · HOLIDAY" }[dt];
     $("c-tr").textContent = t.mapNote;
+    // 휴대폰에서는 약도를 두 배 폭으로 그려 옆으로 밀어 본다(route.css 720px 이하). 처음과 길이 바뀔 때는 공연장·타는 역 쪽이 보이게 둔다
+    var wrap = $("map").parentNode, wk = S.lang + "|" + (rk || "-");
+    if (wrap && wrap.scrollWidth > wrap.clientWidth + 1 && wrap.getAttribute("data-k") !== wk) {
+      var vb = $("map").viewBox && $("map").viewBox.baseVal, vx = vb && vb.width ? vb.x : 0, vw = vb && vb.width ? vb.width : 1000;
+      wrap.setAttribute("data-k", wk);
+      wrap.scrollLeft = Math.max(0, (M.venue.x - vx) / vw * wrap.scrollWidth - wrap.clientWidth * 0.62);
+    }
   }
 
   // ---------- 사진과 글자 그림 ----------
@@ -819,5 +856,12 @@
   window.RC_APP = { state: S, shows: SHOWS, plan: plan, candidates: candidates, pickNode: pickNode, pickable: PICKABLE, routeNodes: routeNodes, destById: destById, dirToward: dirToward, lastTo: lastTo, ladder: ladder, reaches: reaches, median: MED, mean: AVG, lower: LOWER, showId: showId, dayType: dayType, go: go,
     cols: function () { return PLANS; }, cur: function () { return PLAN; }, cardText: function () { return PLAN && PLAN.last ? cardText() : ""; }, colInfo: colInfo, ratioFor: ratioFor, nightKind: nightKind };
   render(); initPhoto(); initMapTouch();
+  // 처음 열 때 웹글꼴(Pretendard·KS Mono)이 늦게 오면 약도 이름표 폭을 대신 글꼴로 잰 셈이 된다 → 글꼴이 다 온 뒤 약도만 한 번 다시 그린다(이름표 벌리기·틀 넓히기를 실제 글꼴로)
+  if (document.fonts && document.fonts.ready && document.fonts.ready.then) document.fonts.ready.then(function () { MAPKEY = null; renderMap(); });
+  var mrz = 0; window.addEventListener("resize", function () { cancelAnimationFrame(mrz); mrz = requestAnimationFrame(mapScale); });   // 폭이 바뀌면 역 이름 크기도 다시 맞춘다
+  $("pick").addEventListener("toggle", function () {   // 회차 목록을 펼치면 지금 고른 회차가 목록 안에 보이게(목록만 굴리고 쪽은 그대로)
+    var box = $("chips"), on = this.open && box.querySelector ? box.querySelector('button[aria-pressed="true"]') : null;
+    if (on && box.scrollHeight > box.clientHeight) box.scrollTop = Math.max(0, on.offsetTop - box.clientHeight / 2 + on.offsetHeight / 2);   // .pick .chips 가 position: relative 라 offsetTop 은 목록 안 자리
+  });
   watch($("shot")); watch($("row-why"));
 })();
